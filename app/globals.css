@@ -1,0 +1,435 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* ==========================================================================
+     BRAND: deep black + dark violet + soft purple glow (see docs/design-system
+     if this grows further - for now the tokens themselves are the reference).
+     Every color below shares the same violet hue family (~290-307) at
+     different lightness/chroma, instead of independently-invented purples,
+     so the whole app reads as one deliberate palette rather than a pile of
+     "close enough" hex values.
+     ========================================================================== */
+
+  /* --- Background tier: near-black with a whisper of violet, never flat #000 --- */
+  --background: oklch(0.07 0.012 293);           /* deepest black - page canvas */
+  --background-elevated: oklch(0.10 0.014 293);  /* sticky header, raised chrome */
+  --foreground: oklch(0.95 0 0);
+  --foreground-secondary: oklch(0.78 0 0);       /* between foreground and muted-foreground */
+
+  /* --- Surface tier: PRIMARY (card) > SECONDARY (surface-2) > TERTIARY (surface-3) --- */
+  --card: oklch(0.13 0.014 293);                 /* primary surface - strongest contrast */
+  --card-foreground: oklch(0.95 0 0);
+  --surface-2: oklch(0.10 0.010 293);            /* secondary surface - quieter */
+  --surface-3: oklch(0.085 0.008 293);           /* tertiary surface - almost invisible */
+  --surface-violet: oklch(0.16 0.05 293);        /* reserved for hero/emphasis surfaces only */
+  --popover: oklch(0.13 0.014 293);
+  --popover-foreground: oklch(0.95 0 0);
+
+  --primary: oklch(0.95 0 0);
+  --primary-foreground: oklch(0.1 0 0);
+  --secondary: oklch(0.16 0.010 293);
+  --secondary-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.16 0.010 293);
+  --muted-foreground: oklch(0.6 0 0);
+
+  /* --- Accent family: deep violet (primary) / brighter purple (secondary) /
+     bright violet (highlight, sparing use only - active glows, chart peaks) --- */
+  --accent: oklch(0.62 0.19 293);
+  /* Dark, not white - --accent's own lightness (0.62) is mid-light, so dark
+     text reads far better on it than white does (verified: 5.08:1 vs
+     3.70:1). This is the text color shadcn's primitives already pair with a
+     FULL-strength accent background (menu/select/calendar/command focus and
+     selected states) - see income-form-dialog.tsx for the one place that
+     needed a matching fix (it pairs accent-foreground with a 10%-tint
+     background instead, which needed `text-accent`, not this token). */
+  --accent-foreground: oklch(0.14 0.02 293);
+  /* The main brand purple - #7700cc exactly (verified via OKLCH->sRGB
+     round-trip). Was oklch(0.56 0.23 307) / #983cda; replaced globally per
+     an explicit brand update. White text on this is 7.91:1 (was 5.26:1) -
+     the swap is also a small accessibility improvement, not just cosmetic. */
+  --purple: oklch(0.47 0.25 301);
+  --accent-secondary: var(--purple);
+  /* Same hue as --purple, lightened for TEXT/ICON use on dark surfaces only.
+     --purple/#7700cc itself is too dark to use as foreground text on this
+     app's near-black background (measured 2.4-2.6:1, needs 4.5:1) - it's
+     meant for fills (buttons, avatar circles, borders), always paired with
+     white or this token, never used as text on the raw background/card
+     itself. Verified: 7.27:1 on background, 6.71:1 on card. */
+  --purple-light: oklch(0.70 0.19 301);
+  --accent-highlight: oklch(0.74 0.19 288);       /* bright violet, used sparingly */
+
+  /* Lightened from 0.55 - the original value failed WCAG AA as text on both
+     background and card (3.83:1 / 3.70:1, need 4.5:1). This is used
+     pervasively as text (expense amounts, overdue badges, debt remaining,
+     validation errors), so text-legibility wins the tradeoff over the
+     white-on-destructive-button case, which still improves to 3.83:1 (passes
+     the 3:1 UI-component threshold, if not full text-contrast). */
+  --destructive: oklch(0.62 0.22 25);
+  --destructive-foreground: oklch(0.95 0 0);
+  --info: oklch(0.64 0.14 235);                  /* informational - distinct blue, never violet */
+  --border: oklch(0.20 0.010 293);
+  --border-subtle: oklch(0.16 0.008 293 / 0.7);  /* even quieter than --border - level-1 surfaces */
+  --border-violet: oklch(0.40 0.10 293 / 0.4);   /* subtle violet border, selected/emphasis only */
+  --input: oklch(0.16 0.010 293);
+  --ring: var(--accent);
+
+  /* --- Surface interaction states (level 3: "interactive/focused surface") --- */
+  --surface-hover: oklch(0.15 0.018 293);        /* --card, one step brighter - hover/focus rest state */
+  --surface-glass: oklch(0.13 0.014 293 / 0.6);  /* translucent surface - sticky header, overlays */
+
+  /* Chart colors - categorical palette (expense categories, payment methods).
+     Deliberately left as its own family, distinct from the brand accent, so
+     "brand violet" never gets confused with "this slice is category X". */
+  --chart-1: oklch(0.65 0.18 250);
+  --chart-2: oklch(0.7 0.16 165);
+  --chart-3: oklch(0.75 0.18 85);
+  --chart-4: oklch(0.65 0.2 330);
+  --chart-5: oklch(0.7 0.2 30);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.09 0.012 293);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: oklch(0.95 0 0);
+  --sidebar-accent: oklch(0.16 0.010 293);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(0.20 0.010 293);
+  --sidebar-ring: var(--accent);
+
+  /* Financial semantic colors - unrelated to the violet brand family on
+     purpose (income/expense/pending status must stay legible independent of
+     brand styling changes). Unchanged from the existing, already-accessible
+     values - never color-only in the UI, always paired with icon + label. */
+  --success: oklch(0.7 0.16 165);   /* income / positive */
+  --warning: oklch(0.75 0.18 85);   /* pending */
+  /* expense / negative / debt reuse --destructive above - one red, not two */
+  --income-gradient-from: oklch(0.35 0.12 165);
+  --income-gradient-to: oklch(0.25 0.08 165);
+
+  /* --- Elevation shadows (plain, non-glow) --- */
+  --shadow-sm: 0 1px 3px oklch(0 0 0 / 0.4);
+  --shadow-md: 0 4px 16px oklch(0 0 0 / 0.45);
+  --shadow-lg: 0 16px 48px oklch(0 0 0 / 0.5);
+
+  /* --- Violet glow shadows - the "soft light around selected surfaces"
+     effect. Use sparingly (hero cards, active/selected states), never on
+     every card - see AmbientGlow component for the page-level atmosphere. --- */
+  --glow-sm: 0 0 24px oklch(0.60 0.20 293 / 0.16);
+  --glow-md: 0 0 64px oklch(0.60 0.20 293 / 0.20);
+  --glow-lg: 0 0 140px oklch(0.60 0.20 293 / 0.18);
+  /* Purple-tinted glow (uses --purple's hue, not --accent's) - reserved for
+     the sidebar's active-item state, so that surface reads as "the new brand
+     purple" specifically rather than the app's general violet accent. */
+  --glow-purple-sm: 0 0 20px oklch(0.47 0.25 301 / 0.30);
+
+  /* --- Motion ---
+     Three durations cover every case in this system - resist the urge to
+     invent a fourth "almost the same" value per component:
+       fast   (120ms) - micro-interactions: button press, checkbox, hover
+       base   (200ms) - card entrance, nav transitions, selected nav state,
+                         value/number transitions
+       slow   (360ms) - modal/dialog entrance, expanding sections
+       ambient (18s)  - ONLY the page-level background glow drift */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 360ms;
+  --duration-ambient: 18s;
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* --- Reusable atmospheric gradients (see components/ambient-glow.tsx for
+     the one global instance; these vars exist so any future surface can
+     reuse the exact same "light source" recipe instead of a new one-off
+     gradient per component). --- */
+  --gradient-ambient-primary: radial-gradient(closest-side, var(--accent-highlight), var(--accent) 45%, transparent 75%);
+  --gradient-ambient-secondary: radial-gradient(closest-side, var(--accent-secondary), transparent 70%);
+  --gradient-surface-violet: linear-gradient(160deg, var(--surface-violet), var(--card) 70%);
+}
+
+/* ==========================================================================
+   SURFACE SYSTEM - five levels, lowest to highest. A component picks its
+   level by importance, not by "does it look nice with a border". Documented
+   here once instead of re-decided per component:
+
+   LEVEL 0  --background        page canvas
+   LEVEL 1  --surface-3         subtle elevated surface (barely distinct from L0)
+   LEVEL 2  --card              primary financial card (the norm for real content)
+   LEVEL 2  --surface-2         quieter sibling of --card, same level, less emphasis
+   LEVEL 3  --surface-hover     interactive/focused state of an L2 surface
+   LEVEL 4  --popover           modal / dropdown / dialog - always topmost
+   ========================================================================== */
+
+@theme inline {
+  --font-sans: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-purple: var(--purple);
+  --color-purple-light: var(--purple-light);
+  --color-income-gradient-from: var(--income-gradient-from);
+  --color-income-gradient-to: var(--income-gradient-to);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* New brand tokens - see :root above for values/rationale */
+  --color-background-elevated: var(--background-elevated);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-violet: var(--surface-violet);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-glass: var(--surface-glass);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-accent-highlight: var(--accent-highlight);
+  --color-border-violet: var(--border-violet);
+  --color-border-subtle: var(--border-subtle);
+  --color-info: var(--info);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-glow-sm: var(--glow-sm);
+  --shadow-glow-md: var(--glow-md);
+  --shadow-glow-lg: var(--glow-lg);
+  --shadow-glow-purple-sm: var(--glow-purple-sm);
+
+  /* Registers duration-fast/base/slow and ease-premium as real Tailwind
+     utilities (transition-duration / transition-timing-function) - these
+     existed as raw CSS custom properties since Phase 1 but were only usable
+     inside literal `animation:`/`transition:` declarations until now. */
+  --duration-fast: var(--duration-fast);
+  --duration-base: var(--duration-base);
+  --duration-slow: var(--duration-slow);
+  --ease-premium: var(--ease-premium);
+}
+
+@layer utilities {
+  /* Static by default; only animates for users who haven't asked for
+     reduced motion (see AmbientGlow component - this is the one place in
+     the brand system that moves on its own, and only barely). */
+  @media (prefers-reduced-motion: no-preference) {
+    .animate-ambient-drift {
+      animation: ambient-drift var(--duration-ambient) var(--ease-premium) infinite alternate;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     TYPOGRAPHY TOKENS - keeps Inter, just names the hierarchy so future
+     screens reach for one of these instead of inventing a new size/weight
+     combination per component. Numeric values use tabular-nums so financial
+     figures don't visually jitter as digits change.
+     ------------------------------------------------------------------------ */
+  .text-page-title {
+    @apply text-xl font-bold tracking-tight sm:text-2xl;
+  }
+  .text-section-title {
+    @apply text-lg font-semibold tracking-tight;
+  }
+  .text-card-title {
+    @apply text-base font-semibold;
+  }
+  .text-financial-hero {
+    @apply text-4xl font-bold leading-none tracking-tight tabular-nums sm:text-5xl;
+  }
+  .text-financial-secondary {
+    @apply text-xl font-semibold leading-none tracking-tight tabular-nums sm:text-2xl;
+  }
+  .text-body {
+    @apply text-sm leading-relaxed text-foreground;
+  }
+  .text-caption {
+    @apply text-xs text-muted-foreground;
+  }
+  .text-label {
+    @apply text-xs font-medium uppercase tracking-wide text-muted-foreground;
+  }
+  .text-nav-label {
+    @apply text-xs font-medium;
+  }
+
+  /* ------------------------------------------------------------------------
+     GRADIENT / GLOW UTILITIES - the atmospheric-light recipe, centralized.
+     Use on hero/emphasis surfaces only (see SURFACE SYSTEM doc above) -
+     never as a default card background.
+     ------------------------------------------------------------------------ */
+  .bg-gradient-ambient-primary {
+    background: var(--gradient-ambient-primary);
+  }
+  .bg-gradient-ambient-secondary {
+    background: var(--gradient-ambient-secondary);
+  }
+  .bg-gradient-surface-violet {
+    background: var(--gradient-surface-violet);
+  }
+
+  /* ------------------------------------------------------------------------
+     MOTION - entrance utilities. Static (fully visible, no transform) by
+     default; only animate in when the user hasn't asked for reduced motion.
+     Every one uses --duration-base/--ease-premium - the standard "premium,
+     fast enough to never feel slow" feel from the Part 1 motion tokens.
+     ------------------------------------------------------------------------ */
+  .animate-fade-in,
+  .animate-scale-in,
+  .animate-slide-up {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .animate-fade-in {
+      animation: fade-in var(--duration-base) var(--ease-premium);
+    }
+    .animate-scale-in {
+      animation: scale-in var(--duration-base) var(--ease-premium);
+    }
+    .animate-slide-up {
+      animation: slide-up var(--duration-base) var(--ease-premium);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     PRESS FEEDBACK - the "Apple-like microinteraction" for any tappable
+     surface (bottom nav items, FAB, FAB menu items). A quick scale-down on
+     :active, always on (not gated by reduced-motion - it's a near-instant
+     state change driven by touch itself, not an ambient animation, so it
+     doesn't fall under "motion" the same way autoplaying effects do), but
+     kept small (0.96) and fast so it never delays the tap.
+     ------------------------------------------------------------------------ */
+  .press-scale {
+    transition: transform var(--duration-fast) var(--ease-premium);
+  }
+  .press-scale:active {
+    transform: scale(0.96);
+  }
+
+  /* ------------------------------------------------------------------------
+     iOS SAFE AREA - bottom inset as a plain utility so any fixed-position
+     mobile surface (bottom nav, FAB) can add it without repeating the
+     env() call inline. Falls back to 0 on non-notched devices automatically.
+     ------------------------------------------------------------------------ */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* ------------------------------------------------------------------------
+     NAV ICON SCALE - the "subtle icon scale" selected-state motion, shared
+     by BottomNav (mobile) and Sidebar (desktop). Color/background change on
+     select is instant (not perceived as "motion"); the actual transform is
+     real movement, so unlike .press-scale it IS gated behind reduced-motion.
+     ------------------------------------------------------------------------ */
+  .nav-icon {
+    transition: color var(--duration-base) var(--ease-premium), background-color var(--duration-base) var(--ease-premium);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-icon {
+    transition: color var(--duration-base) var(--ease-premium), background-color var(--duration-base) var(--ease-premium), transform var(--duration-base) var(--ease-premium);
+  }
+  .nav-icon-active {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes ambient-drift {
+  0% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    transform: translate(-50%, 3%) scale(1.06);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE PRINCIPLES - guidance for later phases, not implemented here.
+   Same tokens/utilities above on both; only density and navigation change.
+
+   DESKTOP (persistent nav will land in a later phase, not yet):
+     - spacious: generous gap and padding utilities over cramming; let LEVEL 0 background
+       show through between sections rather than wall-to-wall cards
+     - information-dense but calm: more can be visible at once (multi-column
+       grids), but hierarchy (hero > secondary > tertiary) still decides
+       what's biggest, not available space
+     - hover states matter (buttons, rows) - mobile's touch equivalents
+       (see below) don't apply here
+
+   MOBILE (bottom nav will land in a later phase, not yet):
+     - touch-first: nothing interactive below ~40-44px; hover-only affordances
+       are not acceptable (a control that only reveals on hover is invisible
+       on a touch screen - this already burned the app once, fixed via the
+       REVEAL_ON_HOVER pattern in several components - keep following it)
+     - vertical, focused, one thing at a time: single column, less
+       simultaneous information than desktop, not just a squeezed version of it
+     - the ambient glow (AmbientGlow component) already reduces its own
+       intensity/extent below `sm:` - any future full-bleed background effect
+       should follow the same pattern
+     - app-like: motion should feel closer to a native app (the
+       .animate-slide-up / .animate-scale-in utilities above are meant for
+       this) than a resized website
+   ========================================================================== */
